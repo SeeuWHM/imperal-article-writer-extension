@@ -87,7 +87,7 @@ async def _render_articles_view(ctx, project_id: str) -> ui.UINode:
                     subtitle=f"{a.get('word_count', 0):,} words" + (
                         f" · {a.get('target_keyword')}" if a.get("target_keyword") and a.get("title") else ""
                     ),
-                    badge=ui.Badge(label=status, color=STATUS_COLOR.get(status, "gray"), size="sm"),
+                    badge=ui.Badge(label=status, color=STATUS_COLOR.get(status, "gray")),
                     on_click=ui.Call("__panel__workspace", view="article", project_id=project_id, article_id=a["id"]),
                 )
                 for a in items
@@ -99,12 +99,11 @@ async def _render_articles_view(ctx, project_id: str) -> ui.UINode:
         column_card = ui.Card(
             title=status.capitalize(),
             subtitle=f"{len(items)} article(s)",
-            border=True,
             content=content_node,
         )
         columns.append(column_card)
 
-    return ui.Stack(gap=3, className="p-4", children=[
+    return ui.Stack(gap=3, children=[
         stats_bar,
         ui.Divider(),
         ui.Grid(columns=len(STATUS_ORDER), gap=3, children=columns),
@@ -168,8 +167,6 @@ async def _render_article_view(ctx, project_id: str, article_id: str) -> ui.UINo
 
     status_card = ui.Card(
         title="Pipeline Status",
-        border=True,
-        padding="sm",
         content=ui.Form(
             action="update_article_status", submit_label="Update status",
             defaults={"article_id": article_id},
@@ -190,8 +187,6 @@ async def _render_article_view(ctx, project_id: str, article_id: str) -> ui.UINo
 
     seo_card = ui.Card(
         title="SEO & Content Status",
-        border=True,
-        padding="sm",
         content=ui.Stack(direction="h", gap=2, wrap=True, children=seo_badges),
     )
 
@@ -209,8 +204,6 @@ async def _render_article_view(ctx, project_id: str, article_id: str) -> ui.UINo
         body = ui.Card(
             title="Generate First Draft",
             subtitle="Provide an outline or brief. Webbee will ground it in real data and self-review.",
-            border=True,
-            padding="sm",
             content=ui.Form(
                 action="generate_article", submit_label="Generate first draft",
                 defaults={"article_id": article_id},
@@ -233,7 +226,7 @@ async def _render_article_view(ctx, project_id: str, article_id: str) -> ui.UINo
         )
         body = _article_editor(article_id, data.get("title") or "", sections)
 
-    return ui.Stack(gap=3, className="px-4 pb-4", children=[
+    return ui.Stack(gap=3, children=[
         top_bar,
         overview_bar,
         *header_nodes,

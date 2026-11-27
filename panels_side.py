@@ -30,7 +30,7 @@ def _active_project_detail(p: dict) -> ui.UINode:
             ])
         )
     if p.get("description"):
-        meta_items.append(ui.Text(content=p["description"], variant="body", className="text-sm opacity-90"))
+        meta_items.append(ui.Text(content=p["description"], variant="body"))
 
     badges: list[ui.UINode] = []
     if p.get("brand_voice"):
@@ -46,7 +46,7 @@ def _active_project_detail(p: dict) -> ui.UINode:
                 direction="h",
                 gap=1,
                 wrap=True,
-                children=[ui.Badge(label=k, color="blue", size="sm") for k in keywords],
+                children=[ui.Badge(label=k, color="blue") for k in keywords],
             )
         )
     else:
@@ -57,14 +57,13 @@ def _active_project_detail(p: dict) -> ui.UINode:
         title=p.get("name") or "(untitled)",
         subtitle="Active Project",
         content=card_content,
-        border=True,
     )
 
 
 def _project_list_item(p: dict) -> ui.UINode:
     """One compact row for an inactive project."""
     kw_count = len(p.get("keywords") or [])
-    badge = ui.Badge(label=f"{kw_count} kw", color="gray", size="sm") if kw_count else None
+    badge = ui.Badge(label=f"{kw_count} kw", color="gray") if kw_count else None
     return ui.ListItem(
         id=p["id"],
         title=p.get("name") or "(untitled)",
