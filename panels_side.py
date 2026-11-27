@@ -16,41 +16,61 @@ from navstate import load_nav
 
 
 def _active_project_detail(p: dict) -> ui.UINode:
-    """Full context (keywords, description) — shown ONLY for the project
-    currently open in the center panel. Every other project is just a
-    compact clickable row (_project_row) — no point showing every project's
-    keyword list when only one is actually being worked on."""
+    """Full context (keywords, description) — shown for the active project
+    styled in a clean Card with visual badges and structured metrics."""
     keywords = p.get("keywords") or []
-    children = [
-        ui.Header(text=p.get("name") or "(untitled)", level=5),
-    ]
-    if p.get("site_url"):
-        children.append(ui.Text(content=p["site_url"], variant="caption"))
-    if p.get("description"):
-        children.append(ui.Text(content=p["description"], variant="caption"))
-    if p.get("brand_voice"):
-        children.append(ui.Text(content=f"Tone: {p['brand_voice']}", variant="caption"))
     ref_links = p.get("reference_links") or []
+
+    meta_items: list[ui.UINode] = []
+    if p.get("site_url"):
+        meta_items.append(
+            ui.Stack(direction="h", gap=1, align="center", children=[
+                ui.Icon(name="Globe", size=14),
+                ui.Text(content=p["site_url"], variant="caption"),
+            ])
+        )
+    if p.get("description"):
+        meta_items.append(ui.Text(content=p["description"], variant="body", className="text-sm opacity-90"))
+
+    badges: list[ui.UINode] = []
+    if p.get("brand_voice"):
+        badges.append(ui.Badge(label=f"Voice: {p['brand_voice']}", color="indigo"))
     if ref_links:
-        children.append(ui.Text(content=f"Reference links: {len(ref_links)}", variant="caption"))
-    children.append(
-        ui.Stack(direction="h", gap=1, children=[ui.Badge(label=k, color="blue") for k in keywords])
-        if keywords else ui.Text(content="No keywords yet.", variant="caption")
+        badges.append(ui.Badge(label=f"{len(ref_links)} ref link{'s' if len(ref_links) != 1 else ''}", color="green"))
+    if badges:
+        meta_items.append(ui.Stack(direction="h", gap=1, wrap=True, children=badges))
+
+    if keywords:
+        meta_items.append(
+            ui.Stack(
+                direction="h",
+                gap=1,
+                wrap=True,
+                children=[ui.Badge(label=k, color="blue", size="sm") for k in keywords],
+            )
+        )
+    else:
+        meta_items.append(ui.Text(content="No keywords yet.", variant="caption"))
+
+    card_content = ui.Stack(gap=2, children=meta_items)
+    return ui.Card(
+        title=p.get("name") or "(untitled)",
+        subtitle="Active Project",
+        content=card_content,
+        border=True,
     )
-    return ui.Stack(gap=1, children=children)
 
 
 def _project_list_item(p: dict) -> ui.UINode:
-    """One compact row for a project that ISN'T the one currently open.
-
-    Routes through open_project (a real chat.function with
-    refresh_panels=["sidebar", "workspace"]), NOT a raw
-    ui.Call("__panel__workspace", ...) — a plain panel-to-panel Call only
-    ever refreshes the ONE panel it targets, so the sidebar itself silently
-    kept showing the previous project's expanded detail until a full page
-    reload (live bug, 2026-07-18)."""
+    """One compact row for an inactive project."""
+    kw_count = len(p.get("keywords") or [])
+    badge = ui.Badge(label=f"{kw_count} kw", color="gray", size="sm") if kw_count else None
     return ui.ListItem(
-        id=p["id"], title=p.get("name") or "(untitled)", subtitle=p.get("site_url") or "",
+        id=p["id"],
+        title=p.get("name") or "(untitled)",
+        subtitle=p.get("site_url") or "",
+        icon="Folder",
+        badge=badge,
         on_click=ui.Call("open_project", project_id=p["id"]),
     )
 
