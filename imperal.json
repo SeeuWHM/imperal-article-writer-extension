@@ -1,10 +1,10 @@
 {
   "manifest_schema_version": 3,
-  "sdk_version": "5.9.12",
+  "sdk_version": "6.12.0",
   "app_id": "imperal-article-writer-extension",
   "version": "2.6.0",
   "name": "Article Writer",
-  "description": "AI-powered WordPress content studio: keyword research, SE Rankings tracking, AI article writing with SEO optimization, and one-click publishing to WordPress.",
+  "description": "Project-based SEO article writing: keep per-site context (keywords, brand voice, useful links, socials) and have articles written cheaply, with self-review, grounded in that context. Read/edit full articles in the panel — chat never touches full bodies.",
   "icon": "icon.svg",
   "actions_explicit": true,
   "system": false,
@@ -804,6 +804,116 @@
           "description"
         ],
         "title": "AddReferenceLinkParams",
+        "type": "object"
+      },
+      "return_schema": {
+        "$defs": {
+          "ReferenceLinkRecord": {
+            "description": "One internal page the article writer may link to. `description` = what the\npage is about / its target topic; the writer turns it into a natural,\nin-sentence anchor phrase (never the bare brand/domain).",
+            "properties": {
+              "url": {
+                "default": "",
+                "title": "Url",
+                "type": "string"
+              },
+              "description": {
+                "default": "",
+                "title": "Description",
+                "type": "string"
+              }
+            },
+            "title": "ReferenceLinkRecord",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/$defs/ReferenceLinkRecord"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "title": "ReferenceLinksResponse",
+        "type": "object"
+      },
+      "event": "article-writer.project.updated",
+      "background": false,
+      "long_running": false,
+      "scopes": [],
+      "owner_chat_tool": "article_writer"
+    },
+    {
+      "name": "batch_add_reference_links",
+      "description": "Add MULTIPLE internal pages of THIS project's own site as reference links for interlinking in one call. Each link has a url and description (topic/target keyword). Deduplicates by URL. Use for: add multiple reference links, bulk register internal pages, import sitemap/GSC links.",
+      "action_type": "write",
+      "chain_callable": true,
+      "effects": [
+        "update:project"
+      ],
+      "id_projection": "",
+      "params_schema": {
+        "$defs": {
+          "ReferenceLinkItem": {
+            "properties": {
+              "url": {
+                "description": "URL of an internal page on THIS project's own site",
+                "maxLength": 500,
+                "minLength": 1,
+                "title": "Url",
+                "type": "string"
+              },
+              "description": {
+                "description": "What that page is about / its topic",
+                "maxLength": 300,
+                "minLength": 1,
+                "title": "Description",
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "description"
+            ],
+            "title": "ReferenceLinkItem",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "project_id": {
+            "description": "Project ID from list_projects",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "links": {
+            "description": "List of internal links to add (url + description)",
+            "items": {
+              "$ref": "#/$defs/ReferenceLinkItem"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Links",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project_id",
+          "links"
+        ],
+        "title": "BatchAddReferenceLinksParams",
         "type": "object"
       },
       "return_schema": {
@@ -2230,7 +2340,9 @@
       "tree": {},
       "icon": "KeyRound",
       "refresh": "manual",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     },
     {
       "panel_id": "sidebar",
@@ -2240,6 +2352,8 @@
       "icon": "FileText",
       "refresh": "on_event:article-writer.project.created,article-writer.project.updated,article-writer.project.deleted",
       "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60,
       "default_width": 260
     },
     {
@@ -2249,7 +2363,9 @@
       "tree": {},
       "icon": "FileText",
       "refresh": "on_event:article-writer.article.created,article-writer.article.status_changed,article-writer.article.section_saved,article-writer.article.patched,article-writer.article.deleted,article-writer.article.generation_started,article-writer.project.deleted",
-      "center_overlay": false
+      "center_overlay": false,
+      "stale_while_revalidate": true,
+      "cache_ttl": 60
     }
   ]
 }
