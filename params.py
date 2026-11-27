@@ -72,6 +72,19 @@ class AddReferenceLinkParams(BaseModel):
                              description="What that page is about / its topic — the writer uses it to build a natural link anchor")
 
 
+class ReferenceLinkItem(BaseModel):
+    url: str = Field(..., min_length=1, max_length=500,
+                     description="URL of an internal page on THIS project's own site")
+    description: str = Field(..., min_length=1, max_length=300,
+                             description="What that page is about / its topic")
+
+
+class BatchAddReferenceLinksParams(BaseModel):
+    project_id: EntityId = Field(..., description="Project ID from list_projects")
+    links: List[ReferenceLinkItem] = Field(..., min_length=1, max_length=50,
+                                           description="List of internal links to add (url + description)")
+
+
 class RemoveReferenceLinkParams(BaseModel):
     project_id: EntityId = Field(..., description="Project ID from list_projects")
     url: str = Field(..., min_length=1, max_length=500, description="URL of the reference link to remove")

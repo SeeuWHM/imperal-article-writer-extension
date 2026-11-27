@@ -14,7 +14,7 @@ from api_client import call_backend, _err
 from navstate import save_nav
 from params import (
     CreateProjectParams, UpdateProjectContextParams, ProjectIdParams,
-    AddReferenceLinkParams, RemoveReferenceLinkParams,
+    AddReferenceLinkParams, BatchAddReferenceLinksParams, RemoveReferenceLinkParams,
 )
 from response_models import (
     ProjectRecord, ProjectListResponse, DeletedResponse,
@@ -219,6 +219,39 @@ async def fn_add_reference_link(ctx, params: AddReferenceLinkParams) -> ActionRe
     result = _links_response(params.project_id, data.get("reference_links") or [])
     return ActionResult.success(
         data=result, summary=f"Saved. {result.count} reference link(s) the writer can use.",
+        refresh_panels=["sidebar", "workspace"],
+    )
+
+
+@chat.function(
+    "batch_add_reference_links",
+    description=(
+        "Add MULTIPLE internal pages of THIS project's own site as reference links for interlinking in one call. "
+        "Each link has a url and description (topic/target keyword). Deduplicates by URL. "
+        "Use for: add multiple reference links, bulk register internal pages, import sitemap/GSC links."
+    ),
+    action_type="write",
+    event="article-writer.project.updated",
+    effects=["update:project"],
+    data_model=ReferenceLinksResponse,
+)
+async def fn_batch_add_reference_links(ctx, params: BatchAddReferenceLinksParams) -> ActionResult:
+    """Batch append (or update, deduped by URL) internal reference links on a project."""
+    proj = await call_backend(ctx, "GET", f"/v1/projects/{params.project_id}")
+    if "error" in proj:
+        return _err(proj)
+    new_urls = {item.url.strip(): item.description.strip() for item in params.links if item.url.strip()}
+    links = [l for l in (proj.get("reference_links") or [])
+             if isinstance(l, dict) and (l.get("url") or "").strip() not in new_urls]
+    for url, desc in new_urls.items():
+        links.append({"url": url, "description": desc})
+    data = await call_backend(ctx, "PATCH", f"/v1/projects/{params.project_id}/context",
+                              json={"reference_links": links})
+    if "error" in data:
+        return _err(data)
+    result = _links_response(params.project_id, data.get("reference_links") or [])
+    return ActionResult.success(
+        data=result, summary=f"Saved. {result.count} reference link(s) the writer can use ({len(new_urls)} added/updated).",
         refresh_panels=["sidebar", "workspace"],
     )
 

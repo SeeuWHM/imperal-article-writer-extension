@@ -23,6 +23,7 @@ import handlers_generate
 import api_client
 from params import (
     CreateProjectParams, UpdateProjectContextParams, ProjectIdParams,
+    BatchAddReferenceLinksParams, ReferenceLinkItem,
     CreateArticleParams, ListArticlesParams, ArticleIdParams,
     UpdateArticleStatusParams, UpdateArticleMetaParams, SaveArticleSectionParams,
     SaveFullArticleParams,
@@ -113,6 +114,38 @@ async def test_delete_project_success(monkeypatch):
     result = await handlers_projects.fn_delete_project(_ctx(), ProjectIdParams(project_id="p1"))
     assert result.status == "success"
     assert result.data.deleted is True
+
+
+@pytest.mark.asyncio
+async def test_batch_add_reference_links_success(monkeypatch):
+    calls = []
+
+    async def fake_call(ctx, method, path, **kw):
+        calls.append((method, path, kw))
+        if method == "GET" and path == "/v1/projects/p1":
+            return {"id": "p1", "name": "My Site", "reference_links": [
+                {"url": "https://mysite.com/old", "description": "Old link"}
+            ]}
+        if method == "PATCH" and path == "/v1/projects/p1/context":
+            return {"id": "p1", "reference_links": kw["json"]["reference_links"]}
+        raise AssertionError(f"unexpected call {method} {path}")
+
+    monkeypatch.setattr(handlers_projects, "call_backend", fake_call)
+    items = [
+        ReferenceLinkItem(url="https://mysite.com/pricing", description="Pricing plans"),
+        ReferenceLinkItem(url="https://mysite.com/features", description="Platform features"),
+    ]
+    result = await handlers_projects.fn_batch_add_reference_links(
+        _ctx(), BatchAddReferenceLinksParams(project_id="p1", links=items),
+    )
+    assert result.status == "success"
+    assert result.data.count == 3
+    assert result.data.project_id == "p1"
+    assert len(result.data.links) == 3
+    assert result.refresh_panels == ["sidebar", "workspace"]
+    assert len(calls) == 2
+    assert calls[0][0] == "GET" and calls[0][1] == "/v1/projects/p1"
+    assert calls[1][0] == "PATCH" and calls[1][1] == "/v1/projects/p1/context"
 
 
 @pytest.mark.asyncio
