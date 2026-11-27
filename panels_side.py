@@ -28,6 +28,11 @@ def _active_project_detail(p: dict) -> ui.UINode:
         children.append(ui.Text(content=p["site_url"], variant="caption"))
     if p.get("description"):
         children.append(ui.Text(content=p["description"], variant="caption"))
+    if p.get("brand_voice"):
+        children.append(ui.Text(content=f"Tone: {p['brand_voice']}", variant="caption"))
+    ref_links = p.get("reference_links") or []
+    if ref_links:
+        children.append(ui.Text(content=f"Reference links: {len(ref_links)}", variant="caption"))
     children.append(
         ui.Stack(direction="h", gap=1, children=[ui.Badge(label=k, color="blue") for k in keywords])
         if keywords else ui.Text(content="No keywords yet.", variant="caption")

@@ -26,6 +26,20 @@ from navstate import load_nav, save_nav
 STATUS_ORDER = ["idea", "writing", "review", "published"]
 STATUS_COLOR = {"idea": "gray", "writing": "blue", "review": "yellow", "published": "green"}
 
+SEO_FLAG_LABELS = {
+    "short": "Short (< 600 words)",
+    "meta_length": "Meta length (70-165 chars)",
+    "no_keyword": "Missing target keyword",
+    "low_density": "Low keyword density",
+    "high_density": "Keyword stuffing",
+    "missing_links": "Missing reference links",
+}
+
+
+def _format_seo_flag(flag: str) -> str:
+    """Translate technical SEO flag codes into readable UI labels."""
+    return SEO_FLAG_LABELS.get(flag, flag.replace("_", " ").capitalize())
+
 
 def _back_button(project_id: str) -> ui.UINode:
     return ui.Button(label="← Back to articles", variant="ghost", size="sm",
@@ -118,7 +132,7 @@ async def _render_article_view(ctx, project_id: str, article_id: str) -> ui.UINo
     badges = ui.Stack(direction="h", gap=2, wrap=True, children=[
         ui.Badge(label=status, color=STATUS_COLOR.get(status, "gray")),
         ui.Badge(label=f"{data.get('word_count', 0)} words", color="gray"),
-        *([ui.Badge(label=f, color="yellow") for f in flags]),
+        *([ui.Badge(label=_format_seo_flag(f), color="yellow") for f in flags]),
     ])
 
     # Status control is its own full-width row (NOT nested inside a horizontal
