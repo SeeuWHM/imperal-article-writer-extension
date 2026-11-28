@@ -32,9 +32,15 @@ def _active_project_detail(p: dict) -> ui.UINode:
     if p.get("description"):
         meta_items.append(ui.Text(content=p["description"], variant="body"))
 
-    badges: list[ui.UINode] = []
     if p.get("brand_voice"):
-        badges.append(ui.Badge(label=f"Voice: {p['brand_voice']}", color="indigo"))
+        meta_items.append(
+            ui.Stack(direction="v", gap=0.5, children=[
+                ui.Text(content="Brand Voice", variant="caption"),
+                ui.Text(content=p["brand_voice"], variant="body"),
+            ])
+        )
+
+    badges: list[ui.UINode] = []
     if ref_links:
         badges.append(ui.Badge(label=f"{len(ref_links)} ref link{'s' if len(ref_links) != 1 else ''}", color="green"))
     if badges:

@@ -39,3 +39,32 @@ def test_active_project_detail_has_delete_button():
         "function": "delete_project",
         "params": {"project_id": "proj-123"},
     }
+
+
+def test_active_project_detail_brand_voice_not_rendered_as_badge():
+    """Verify that brand_voice is rendered as clean Text and not an oval Badge."""
+    project = {
+        "id": "proj-123",
+        "name": "Test Project",
+        "brand_voice": "Friendly and authoritative",
+    }
+    card = panels_side._active_project_detail(project)
+    card_dict = card.to_dict()
+    content = card_dict["props"]["content"]
+
+    def _find_badges(node):
+        found = []
+        if isinstance(node, dict):
+            if node.get("type") == "Badge":
+                found.append(node)
+            for child in node.get("children", []):
+                found.extend(_find_badges(child))
+            for child in node.get("props", {}).get("children", []):
+                found.extend(_find_badges(child))
+        return found
+
+    badges = _find_badges(content)
+    badge_labels = [b["props"].get("label", "") for b in badges]
+    for lbl in badge_labels:
+        assert not lbl.startswith("Voice:")
+        assert "Friendly and authoritative" not in lbl
