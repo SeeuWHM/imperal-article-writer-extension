@@ -53,10 +53,18 @@ def _active_project_detail(p: dict) -> ui.UINode:
         meta_items.append(ui.Text(content="No keywords yet.", variant="caption"))
 
     card_content = ui.Stack(gap=2, children=meta_items)
+    delete_btn = ui.Button(
+        label="Delete project",
+        variant="danger",
+        size="sm",
+        icon="Trash2",
+        on_click=ui.Call("delete_project", project_id=p.get("id") or ""),
+    )
     return ui.Card(
         title=p.get("name") or "(untitled)",
         subtitle="Active Project",
         content=card_content,
+        footer=delete_btn,
     )
 
 
